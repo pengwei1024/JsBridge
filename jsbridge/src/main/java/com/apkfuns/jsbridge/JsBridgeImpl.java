@@ -273,10 +273,25 @@ class JsBridgeImpl extends JsBridge {
         if (argumentParser.isSuccess() && !TextUtils.isEmpty(argumentParser.getModule())
                 && !TextUtils.isEmpty(argumentParser.getMethod())) {
             JsModule findModule = getModule(argumentParser.getModule());
-            if (findModule != null) {
-                HashMap<String, JsMethod> methodHashMap = exposedMethods.get(findModule);
-                if (methodHashMap != null && !methodHashMap.isEmpty() && methodHashMap.containsKey(
-                        argumentParser.getMethod())) {
+            // Issue #25: report routing failures with the actual cause
+            // instead of a generic "JBArgument Parse error" which makes
+            // every developer think their JSON is malformed.
+            if (findModule == null) {
+                String msg = "Module not found: " + argumentParser.getModule();
+                JBLog.e(msg, null);
+                setJsPromptResult(result, false, msg);
+                return true;
+            }
+            HashMap<String, JsMethod> methodHashMap = exposedMethods.get(findModule);
+            if (methodHashMap == null || methodHashMap.isEmpty()
+                    || !methodHashMap.containsKey(argumentParser.getMethod())) {
+                String msg = "Method not found: " + argumentParser.getModule()
+                        + "." + argumentParser.getMethod();
+                JBLog.e(msg, null);
+                setJsPromptResult(result, false, msg);
+                return true;
+            }
+            if (true) {
                     JsMethod method = methodHashMap.get(argumentParser.getMethod());
                     List<JBArgumentParser.Parameter> parameters = argumentParser.getParameters();
                     int length = method.getParameterType().size();
@@ -327,9 +342,6 @@ class JsBridgeImpl extends JsBridge {
                     }
                     return true;
                 }
-            }
-            setJsPromptResult(result, false, "JBArgument Parse error");
-            return true;
         }
         JBLog.e("JBArgument error", argumentParser.getThrowable());
         setJsPromptResult(result, false, argumentParser.getErrorMsg());

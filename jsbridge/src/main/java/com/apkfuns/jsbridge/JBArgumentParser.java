@@ -118,13 +118,17 @@ final class JBArgumentParser {
     @NonNull
     static JBArgumentParser parse(@Nullable String jsonString) {
         JBArgumentParser parser = new JBArgumentParser();
-        if(TextUtils.isEmpty(jsonString) || (!jsonString.startsWith("{") &&
-                !jsonString.startsWith("["))) {
+        // Issue #25: trim before the startsWith check so a leading
+        // whitespace or BOM coming through the prompt channel does
+        // not look like a malformed payload.
+        String trimmed = jsonString == null ? null : jsonString.trim();
+        if(TextUtils.isEmpty(trimmed) || (!trimmed.startsWith("{") &&
+                !trimmed.startsWith("["))) {
             parser.setThrowable(new JSONException("Argument error: " + jsonString));
             return parser;
         }
         try {
-            JSONObject jsonObject = new JSONObject(jsonString);
+            JSONObject jsonObject = new JSONObject(trimmed);
             parser.setId(jsonObject.optLong("id"));
             parser.setMethod(jsonObject.optString("method"));
             parser.setModule(jsonObject.optString("module"));
